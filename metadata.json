@@ -1,0 +1,5 @@
+{
+  "name": "summarise.ai",
+  "description": "A modern AI-powered document summarization platform for students and researchers. Turn long PDFs, Word docs, and text files into concise summaries instantly.",
+  "requestFramePermissions": []
+}

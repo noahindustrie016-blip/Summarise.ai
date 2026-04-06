@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: summaries
+    // Document ID: auto-generated
+    // Fields:
+    //   - userId: string (required) - The ID of the user who created the summary.
+    //   - fileName: string (required) - The name of the original document.
+    //   - originalText: string (optional) - The original text extracted from the document.
+    //   - summaryText: string (required) - The generated summary text.
+    //   - summaryType: string (optional) - The type of summary generated.
+    //   - summaryLength: string (optional) - The length of the summary.
+    //   - createdAt: timestamp (required) - When the summary was created.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+          (request.auth.token.email == "noahindustrie016@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidSummary(data) {
+      return data.userId is string &&
+             data.fileName is string && data.fileName.size() > 0 && data.fileName.size() < 255 &&
+             data.summaryText is string && data.summaryText.size() > 0 && data.summaryText.size() < 100000 &&
+             data.createdAt is timestamp;
+    }
+
+    match /summaries/{summaryId} {
+      // Simplify read: allow if owner or admin
+      // Firestore will automatically filter list results if the query matches the rule
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isOwner(request.resource.data.userId) && isValidSummary(request.resource.data);
+      
+      allow update: if isOwner(resource.data.userId) && isValidSummary(request.resource.data) &&
+                      request.resource.data.userId == resource.data.userId;
+                      
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.role == 'user';
+      allow update: if isOwner(userId) && request.resource.data.role == resource.data.role;
+    }
+  }
+}

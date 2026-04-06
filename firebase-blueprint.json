@@ -1,0 +1,25 @@
+{
+  "entities": {
+    "Summary": {
+      "title": "Summary",
+      "description": "A generated summary of a document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The ID of the user who created the summary." },
+        "fileName": { "type": "string", "description": "The name of the original document." },
+        "originalText": { "type": "string", "description": "The original text extracted from the document." },
+        "summaryText": { "type": "string", "description": "The generated summary text." },
+        "summaryType": { "type": "string", "enum": ["short", "detailed", "bullet"], "description": "The type of summary generated." },
+        "summaryLength": { "type": "string", "enum": ["short", "medium", "long"], "description": "The length of the summary." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the summary was created." }
+      },
+      "required": ["userId", "fileName", "summaryText", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/summaries/{summaryId}": {
+      "schema": "Summary",
+      "description": "Collection of generated summaries."
+    }
+  }
+}
